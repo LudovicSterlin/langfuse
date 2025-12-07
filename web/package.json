@@ -170,7 +170,7 @@
   "devDependencies": {
     "@jedmao/location": "^3.0.0",
     "@mermaid-js/mermaid-cli": "^11.2.0",
-    "@next/bundle-analyzer": "15.5.7",
+    "@next/bundle-analyzer": "16.0.7",
     "@playwright/test": "^1.47.2",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
