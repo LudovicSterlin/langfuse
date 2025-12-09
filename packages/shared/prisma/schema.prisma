@@ -92,6 +92,7 @@ model User {
   surveys                   Survey[]
   commentReactions          CommentReaction[]
   notificationPreferences   NotificationPreference[]
+  conversations             Conversation[]
 
   @@map("users")
 }
@@ -772,6 +773,37 @@ model NotificationPreference {
 
   @@unique([userId, projectId, channel, type])
   @@map("notification_preferences")
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  startedAt DateTime @default(now()) @map("started_at")
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  messages Message[]
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@map("conversations")
+}
+
+enum SenderType {
+  USER
+  ASSISTANT
+}
+
+model Message {
+  id        String     @id @default(cuid())
+  timestamp DateTime   @default(now())
+  sender    SenderType
+  content   String
+
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([conversationId, timestamp])
+  @@map("messages")
 }
 
 model Prompt {

@@ -89,6 +89,11 @@ export const NotificationType = {
 } as const;
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];
+export const SenderType = {
+  USER: "USER",
+  ASSISTANT: "ASSISTANT",
+} as const;
+export type SenderType = (typeof SenderType)[keyof typeof SenderType];
 export const AuditLogRecordType = {
   USER: "USER",
   API_KEY: "API_KEY",
@@ -370,6 +375,11 @@ export type CommentReaction = {
   user_id: string;
   emoji: string;
   created_at: Generated<Timestamp>;
+};
+export type Conversation = {
+  id: string;
+  started_at: Generated<Timestamp>;
+  user_id: string;
 };
 export type CronJobs = {
   name: string;
@@ -658,6 +668,13 @@ export type MembershipInvitation = {
   created_at: Generated<Timestamp>;
   updated_at: Generated<Timestamp>;
 };
+export type Message = {
+  id: string;
+  timestamp: Generated<Timestamp>;
+  sender: SenderType;
+  content: string;
+  conversation_id: string;
+};
 export type MixpanelIntegration = {
   project_id: string;
   encrypted_mixpanel_project_token: string;
@@ -932,6 +949,7 @@ export type DB = {
   cloud_spend_alerts: CloudSpendAlert;
   comment_reactions: CommentReaction;
   comments: Comment;
+  conversations: Conversation;
   cron_jobs: CronJobs;
   dashboard_widgets: DashboardWidget;
   dashboards: Dashboard;
@@ -949,6 +967,7 @@ export type DB = {
   llm_tools: LlmTool;
   media: Media;
   membership_invitations: MembershipInvitation;
+  messages: Message;
   mixpanel_integrations: MixpanelIntegration;
   models: Model;
   notification_preferences: NotificationPreference;
