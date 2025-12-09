@@ -67,6 +67,7 @@ node_modules
 **/.turbo/*
 .yarn
 .turbo
+.vscode/
 
 web/test-results/*
 
