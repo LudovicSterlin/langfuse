@@ -66,6 +66,16 @@ export default function AssistantPage() {
     },
   });
 
+  // Delete conversation mutation
+  const deleteConversation = api.assistantRouter.delete.useMutation({
+    onSuccess: () => {
+      void utils.assistantRouter.all.invalidate();
+    },
+    onError: (error) => {
+      showErrorToast("Failed to delete conversation", error.message);
+    },
+  });
+
   const handleNewConversation = () => {
     createConversation.mutate();
   };
@@ -73,6 +83,16 @@ export default function AssistantPage() {
   const handleSelectConversation = (id: string) => {
     setSelectedConversationId(id);
     setOptimisticMessage(null);
+  };
+
+  const handleDeleteConversation = (id: string) => {
+    // Clear selection if the deleted conversation was selected
+    if (selectedConversationId === id) {
+      setSelectedConversationId(null);
+      setOptimisticMessage(null);
+    }
+
+    deleteConversation.mutate({ conversationId: id });
   };
 
   const handleSendMessage = (content: string) => {
@@ -117,6 +137,7 @@ export default function AssistantPage() {
           selectedId={selectedConversationId}
           onSelect={handleSelectConversation}
           onNewConversation={handleNewConversation}
+          onDelete={handleDeleteConversation}
           isLoading={isLoadingConversations || createConversation.isPending}
         />
         <div className="flex-1">

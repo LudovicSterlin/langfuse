@@ -154,6 +154,34 @@ export const assistantRouter = createTRPCRouter({
         });
       }
     }),
+  // Delete conversation
+  delete: authenticatedProcedure
+    .input(z.object({ conversationId: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.session.user.id;
+
+      // Verify conversation belongs to user before deleting
+      const conversation = await ctx.prisma.conversation.findFirst({
+        where: {
+          id: input.conversationId,
+          userId,
+        },
+      });
+
+      if (!conversation) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Conversation not found",
+        });
+      }
+
+      // Delete conversation (messages cascade automatically via FK)
+      await ctx.prisma.conversation.delete({
+        where: { id: input.conversationId },
+      });
+
+      return { success: true };
+    }),
   // get conversation history by id
   byId: authenticatedProcedure
     .input(z.object({ conversationId: z.string() }))
