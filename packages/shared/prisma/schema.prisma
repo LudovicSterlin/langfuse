@@ -777,6 +777,7 @@ model NotificationPreference {
 
 model Conversation {
   id        String   @id @default(cuid())
+  name      String?
   startedAt DateTime @default(now()) @map("started_at")
 
   userId String @map("user_id")

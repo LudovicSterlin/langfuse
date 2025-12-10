@@ -59,6 +59,19 @@ export const assistantRouter = createTRPCRouter({
         },
       });
 
+      // Set conversation name from first message if not already set
+      // TODO: Use LLM to generate a better name based on conversation content
+      if (!conversation.name) {
+        const truncatedName =
+          input.content.length > 50
+            ? input.content.slice(0, 50) + "..."
+            : input.content;
+        await ctx.prisma.conversation.update({
+          where: { id: input.conversationId },
+          data: { name: truncatedName },
+        });
+      }
+
       // Initialize Langfuse for tracing LLM calls
       const langfuse = new Langfuse();
       const trace = langfuse.trace({
@@ -114,7 +127,6 @@ export const assistantRouter = createTRPCRouter({
 
         const userId = ctx.session.user.id;
 
-        // TODO:2025-12-09:@LudovicSterlin: add name to conv based on first message as v0
         const conversations = await ctx.prisma.conversation.findMany({
           where: { userId },
           orderBy: { startedAt: "desc" },

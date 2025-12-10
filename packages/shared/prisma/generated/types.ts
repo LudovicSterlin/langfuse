@@ -378,6 +378,7 @@ export type CommentReaction = {
 };
 export type Conversation = {
   id: string;
+  name: string | null;
   started_at: Generated<Timestamp>;
   user_id: string;
 };
