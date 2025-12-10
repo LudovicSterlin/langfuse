@@ -67,6 +67,8 @@ export const assistantRouter = createTRPCRouter({
         metadata: { conversationId: input.conversationId },
       });
 
+      await Promise.resolve(setTimeout(() => Promise.resolve(), 15000)); // test delay
+
       // TODO: Call LLM (OpenAI/Gemini) and get response
       const generation = trace.generation({
         name: "assistant-response",

@@ -1,14 +1,22 @@
 import { useState } from "react";
 import Page from "@/src/components/layouts/page";
-import { api } from "@/src/utils/api";
+import { api, type RouterOutputs } from "@/src/utils/api";
 import { ConversationList } from "../components/ConversationList";
 import { ChatView } from "../components/ChatView";
 import { showErrorToast } from "@/src/features/notifications/showErrorToast";
+import { SenderType } from "@langfuse/shared";
+
+type Message =
+  RouterOutputs["assistantRouter"]["byId"]["conversation"]["messages"][number];
 
 export default function AssistantPage() {
   const [selectedConversationId, setSelectedConversationId] = useState<
     string | null
   >(null);
+  // Optimistic message shown while waiting for server response
+  const [optimisticMessage, setOptimisticMessage] = useState<Message | null>(
+    null,
+  );
 
   const utils = api.useUtils();
 
@@ -42,15 +50,18 @@ export default function AssistantPage() {
     },
   });
 
-  // Send message mutation
+  // Send message mutation with optimistic update
   const sendMessage = api.assistantRouter.sendMessage.useMutation({
-    onSuccess: () => {
-      void utils.assistantRouter.byId.invalidate({
+    onSuccess: async () => {
+      // Refetch first, then clear optimistic message to avoid blink
+      await utils.assistantRouter.byId.invalidate({
         conversationId: selectedConversationId ?? "",
       });
+      setOptimisticMessage(null);
       void utils.assistantRouter.all.invalidate();
     },
     onError: (error) => {
+      setOptimisticMessage(null);
       showErrorToast("Failed to send message", error.message);
     },
   });
@@ -61,10 +72,21 @@ export default function AssistantPage() {
 
   const handleSelectConversation = (id: string) => {
     setSelectedConversationId(id);
+    setOptimisticMessage(null);
   };
 
   const handleSendMessage = (content: string) => {
     if (!selectedConversationId) return;
+
+    // Optimistically add user message
+    setOptimisticMessage({
+      id: `optimistic-${Date.now()}`,
+      content,
+      sender: SenderType.USER,
+      timestamp: new Date(),
+      conversationId: selectedConversationId,
+    });
+
     sendMessage.mutate({
       conversationId: selectedConversationId,
       content,
@@ -72,7 +94,11 @@ export default function AssistantPage() {
   };
 
   const conversations = conversationsData?.conversations ?? [];
-  const messages = conversationData?.conversation?.messages ?? [];
+  const serverMessages = conversationData?.conversation?.messages ?? [];
+  // Append optimistic message if present
+  const messages = optimisticMessage
+    ? [...serverMessages, optimisticMessage]
+    : serverMessages;
 
   return (
     <Page
