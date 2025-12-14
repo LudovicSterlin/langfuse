@@ -1,9 +1,21 @@
+import { env } from "@/src/env.mjs";
 import {
   authenticatedProcedure,
   createTRPCRouter,
 } from "@/src/server/api/trpc";
 import { optionalPaginationZod, SenderType } from "@langfuse/shared";
-import { logger } from "@langfuse/shared/src/server";
+import { encrypt } from "@langfuse/shared/encryption";
+import {
+  ChatMessageRole,
+  ChatMessageType,
+  fetchLLMCompletion,
+  LLMAdapter,
+  logger,
+  traceException,
+  type AssistantTextMessage,
+  type ChatMessage,
+  type UserMessage,
+} from "@langfuse/shared/src/server";
 import { TRPCError } from "@trpc/server";
 import { Langfuse } from "langfuse";
 import * as z from "zod/v4";
@@ -72,26 +84,88 @@ export const assistantRouter = createTRPCRouter({
         });
       }
 
+      // Fetch conversation history for context
+      const existingMessages = await ctx.prisma.message.findMany({
+        where: { conversationId: input.conversationId },
+        orderBy: { timestamp: "asc" },
+      });
+
+      // Build chat messages array for LLM
+      const chatMessages: ChatMessage[] = existingMessages.map<
+        AssistantTextMessage | UserMessage
+      >((m) =>
+        m.sender === SenderType.USER
+          ? {
+              role: ChatMessageRole.User,
+              type: ChatMessageType.User,
+              content: m.content,
+            }
+          : {
+              role: ChatMessageRole.Assistant,
+              type: ChatMessageType.AssistantText,
+              content: m.content,
+            },
+      );
+
+      // Add current user message
+      chatMessages.push({
+        role: ChatMessageRole.User,
+        content: input.content,
+        type: ChatMessageType.User,
+      });
+
       // Initialize Langfuse for tracing LLM calls
-      const langfuse = new Langfuse();
+      // Uses LANGFUSE_AI_FEATURES_PUBLIC_KEY, LANGFUSE_AI_FEATURES_SECRET_KEY, LANGFUSE_AI_FEATURES_HOST from env
+      // For local dev, set these to point to your demo project API keys
+      const langfuse = new Langfuse({
+        secretKey: env.LANGFUSE_AI_FEATURES_SECRET_KEY,
+        publicKey: env.LANGFUSE_AI_FEATURES_PUBLIC_KEY,
+        baseUrl: env.LANGFUSE_AI_FEATURES_HOST,
+      });
+
       const trace = langfuse.trace({
         name: "assistant-conversation",
         userId: ctx.session.user.id,
+        sessionId: input.conversationId, // Link all messages in same conversation
         metadata: { conversationId: input.conversationId },
       });
 
-      await Promise.resolve(setTimeout(() => Promise.resolve(), 15000)); // test delay
-
-      // TODO: Call LLM (OpenAI/Gemini) and get response
+      const model = "gemini-2.5-flash-lite";
       const generation = trace.generation({
         name: "assistant-response",
-        input: input.content,
-        model: "gpt-4", // Configure based on env
+        input: chatMessages,
+        model,
       });
 
-      // Placeholder response - replace with actual LLM call
-      const assistantReply =
-        "This is a placeholder response. Integrate with OpenAI/Gemini here.";
+      // Call LLM (with fallback if no API key)
+      let assistantReply: string;
+
+      if (env.ASSISTANT_DEFAULT_API_KEY) {
+        try {
+          assistantReply = await fetchLLMCompletion({
+            streaming: false,
+            messages: chatMessages,
+            modelParams: {
+              provider: "aistudio",
+              adapter: LLMAdapter.GoogleAIStudio,
+              model,
+              temperature: 0.7,
+              max_tokens: 1000,
+            },
+            llmConnection: {
+              secretKey: encrypt(env.ASSISTANT_DEFAULT_API_KEY),
+            },
+          });
+        } catch (error) {
+          logger.error("Failed to call LLM", { error });
+          traceException(error);
+          assistantReply =
+            "Sorry, I encountered an error while processing your request. Please try again.";
+        }
+      } else {
+        assistantReply =
+          "Configure ASSISTANT_DEFAULT_API_KEY in your environment to enable AI responses.";
+      }
 
       generation.end({
         output: assistantReply,
