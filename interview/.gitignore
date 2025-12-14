@@ -1,0 +1,5 @@
+*.pdf
+*.md
+
+# Detailed Feature implementation
+!PR.md
