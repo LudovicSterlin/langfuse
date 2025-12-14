@@ -877,6 +877,216 @@ paths:
               schema: {}
       security:
         - BasicAuth: []
+  /api/conversations:
+    post:
+      description: Create a conversation. Conversations are attached to an User.
+      operationId: conversations_create
+      tags:
+        - Conversations
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateConversationResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '405':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationRequest'
+    get:
+      description: Get all conversations
+      operationId: conversations_get
+      tags:
+        - Conversations
+      parameters:
+        - name: page
+          in: query
+          description: Page number, starts at 1.
+          required: false
+          schema:
+            type: integer
+            nullable: true
+        - name: limit
+          in: query
+          description: >-
+            Limit of items per page. If you encounter api issues due to too
+            large page sizes, try to reduce the limit.
+          required: false
+          schema:
+            type: integer
+            nullable: true
+        - name: userId
+          in: query
+          description: Filter conversations by user id.
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetConversationsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '405':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+      security:
+        - BasicAuth: []
+  /api/conversations/{conversationId}:
+    get:
+      description: Get a conversation by id
+      operationId: conversations_get-by-id
+      tags:
+        - Conversations
+      parameters:
+        - name: conversationId
+          in: path
+          description: The unique langfuse identifier of a conversation.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '405':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+      security:
+        - BasicAuth: []
+  /api/conversations/{conversationId}/messages:
+    post:
+      description: Send a message to a conversation and get the assistant's reply.
+      operationId: conversations_send-message
+      tags:
+        - Conversations
+      parameters:
+        - name: conversationId
+          in: path
+          description: The unique langfuse identifier of a conversation.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendMessageResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+        '405':
+          description: ''
+          content:
+            application/json:
+              schema: {}
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
   /api/public/dataset-items:
     post:
       description: Create a dataset item
@@ -5697,6 +5907,71 @@ components:
       required:
         - data
         - meta
+    Conversation:
+      title: Conversation
+      type: object
+      description: A conversation between a user and the assistant
+      properties:
+        id:
+          type: string
+          description: The unique identifier of the conversation
+        userId:
+          type: string
+          description: The user identifier who owns this conversation
+        name:
+          type: string
+          nullable: true
+          description: The name of the conversation (auto-generated from first message)
+        startedAt:
+          type: string
+          format: date-time
+          description: The timestamp when the conversation was started
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+          nullable: true
+          description: >-
+            The messages in this conversation (only included when fetching by
+            ID)
+      required:
+        - id
+        - userId
+        - startedAt
+    Message:
+      title: Message
+      type: object
+      description: A message in a conversation
+      properties:
+        id:
+          type: string
+          description: The unique identifier of the message
+        conversationId:
+          type: string
+          description: The conversation this message belongs to
+        sender:
+          $ref: '#/components/schemas/SenderType'
+          description: Who sent the message (USER or ASSISTANT)
+        content:
+          type: string
+          description: The content of the message
+        timestamp:
+          type: string
+          format: date-time
+          description: The timestamp when the message was sent
+      required:
+        - id
+        - conversationId
+        - sender
+        - content
+        - timestamp
+    SenderType:
+      title: SenderType
+      type: string
+      enum:
+        - USER
+        - ASSISTANT
+      description: The type of sender for a message
     Trace:
       title: Trace
       type: object
@@ -7147,6 +7422,57 @@ components:
         - NUMERIC
         - BOOLEAN
         - CATEGORICAL
+    CreateConversationRequest:
+      title: CreateConversationRequest
+      type: object
+      properties:
+        userId:
+          type: string
+          description: The id of the user who started this conversation.
+      required:
+        - userId
+    CreateConversationResponse:
+      title: CreateConversationResponse
+      type: object
+      properties:
+        id:
+          type: string
+          description: The id of the created conversation in langfuse.
+      required:
+        - id
+    GetConversationsResponse:
+      title: GetConversationsResponse
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+        meta:
+          $ref: '#/components/schemas/utilsMetaResponse'
+      required:
+        - data
+        - meta
+    SendMessageRequest:
+      title: SendMessageRequest
+      type: object
+      properties:
+        content:
+          type: string
+          description: The user's message content.
+      required:
+        - content
+    SendMessageResponse:
+      title: SendMessageResponse
+      type: object
+      properties:
+        userMessage:
+          $ref: '#/components/schemas/Message'
+        assistantMessage:
+          $ref: '#/components/schemas/Message'
+      required:
+        - userMessage
+        - assistantMessage
     DeleteDatasetItemResponse:
       title: DeleteDatasetItemResponse
       type: object

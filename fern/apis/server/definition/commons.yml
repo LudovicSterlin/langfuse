@@ -1,5 +1,47 @@
 types:
   # Objects
+  # Assistant types
+  Conversation:
+    docs: A conversation between a user and the assistant
+    properties:
+      id:
+        type: string
+        docs: The unique identifier of the conversation
+      userId:
+        type: string
+        docs: The user identifier who owns this conversation
+      name:
+        type: optional<string>
+        docs: The name of the conversation (auto-generated from first message)
+      startedAt:
+        type: datetime
+        docs: The timestamp when the conversation was started
+      messages:
+        type: optional<list<Message>>
+        docs: The messages in this conversation (only included when fetching by ID)
+  Message:
+    docs: A message in a conversation
+    properties:
+      id:
+        type: string
+        docs: The unique identifier of the message
+      conversationId:
+        type: string
+        docs: The conversation this message belongs to
+      sender:
+        type: SenderType
+        docs: Who sent the message (USER or ASSISTANT)
+      content:
+        type: string
+        docs: The content of the message
+      timestamp:
+        type: datetime
+        docs: The timestamp when the message was sent
+  SenderType:
+    docs: The type of sender for a message
+    enum:
+      - USER
+      - ASSISTANT
   Trace:
     properties:
       id:

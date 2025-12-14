@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+imports:
+  pagination: ./utils/pagination.yml
+  commons: ./commons.yml
+service:
+  auth: true
+  # TODO: This is not a public api yet
+  base-path: /api
+  endpoints:
+    # conversations
+    create:
+      docs: Create a conversation. Conversations are attached to an User.
+      method: POST
+      path: /conversations
+      request: CreateConversationRequest
+      response: CreateConversationResponse
+    get:
+      docs: Get all conversations
+      method: GET
+      path: /conversations
+      request:
+        name: GetConversationsRequest
+        query-parameters:
+          page:
+            type: optional<integer>
+            docs: Page number, starts at 1.
+          limit:
+            type: optional<integer>
+            docs: Limit of items per page. If you encounter api issues due to too large page sizes, try to reduce the limit.
+          userId:
+            type: optional<string>
+            docs: Filter conversations by user id.
+      response: GetConversationsResponse
+    get-by-id:
+      docs: Get a conversation by id
+      method: GET
+      path: /conversations/{conversationId}
+      path-parameters:
+        conversationId:
+          type: string
+          docs: The unique langfuse identifier of a conversation.
+      response: commons.Conversation
+    # messages
+    send-message:
+      docs: Send a message to a conversation and get the assistant's reply.
+      method: POST
+      path: /conversations/{conversationId}/messages
+      path-parameters:
+        conversationId:
+          type: string
+          docs: The unique langfuse identifier of a conversation.
+      request: SendMessageRequest
+      response: SendMessageResponse
+types:
+  # conversations types
+  CreateConversationRequest:
+    properties:
+      userId:
+        type: string
+        docs: The id of the user who started this conversation.
+  CreateConversationResponse:
+    properties:
+      id:
+        type: string
+        docs: The id of the created conversation in langfuse.
+  GetConversationsResponse:
+    properties:
+      data: list<commons.Conversation>
+      meta: pagination.MetaResponse
+  # messages types
+  SendMessageRequest:
+    properties:
+      content:
+        type: string
+        docs: The user's message content.
+  SendMessageResponse:
+    properties:
+      # TODO not sure if we need the userMessage here
+      userMessage: commons.Message
+      assistantMessage: commons.Message
